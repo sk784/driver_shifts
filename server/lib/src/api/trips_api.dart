@@ -14,11 +14,11 @@ import '../domain/trip_store.dart';
 ///   GET  /days/{date}  — поездки и сводка за день (`yyyy-MM-dd`)
 ///   POST /trips        — добавить поездку (идемпотентно по `id`)
 class TripsApi {
-  TripsApi(this._store, {void Function(TripStore store)? onChanged})
+  TripsApi(this._store, {void Function(TripDiary store)? onChanged})
     : _onChanged = onChanged;
 
-  final TripStore _store;
-  final void Function(TripStore store)? _onChanged;
+  final TripDiary _store;
+  final void Function(TripDiary store)? _onChanged;
 
   static final _datePattern = RegExp(r'^\d{4}-\d{2}-\d{2}$');
 

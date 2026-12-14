@@ -9,8 +9,7 @@ import 'package:cryptography/helpers.dart';
 import 'package:shelf/shelf.dart';
 import 'package:sqlite3/sqlite3.dart';
 
-import '../data/trips_file.dart';
-import '../domain/trip_store.dart';
+import '../data/sqlite_trip_diary.dart';
 import 'trips_api.dart';
 
 String _random() {
@@ -38,7 +37,10 @@ class AuthApi {
   AuthApi(this.directory, {this.now = DateTime.now}) {
     directory.createSync(recursive: true);
     db = sqlite3.open('${directory.path}/auth.sqlite');
-    db.execute('''
+    try {
+      db.execute('''
+      PRAGMA foreign_keys = ON;
+      PRAGMA busy_timeout = 5000;
       CREATE TABLE IF NOT EXISTS users (
         id TEXT PRIMARY KEY, login TEXT UNIQUE NOT NULL, salt TEXT NOT NULL, hash TEXT NOT NULL
       );
@@ -47,20 +49,17 @@ class AuthApi {
         refresh TEXT PRIMARY KEY, expires INTEGER NOT NULL, deadline INTEGER NOT NULL
       );
     ''');
+      migrateTrips(db, directory);
+    } catch (_) {
+      db.dispose();
+      rethrow;
+    }
   }
 
   final Directory directory;
   final DateTime Function() now;
   late final Database db;
-  final _handlers = <String, Handler>{};
   int _hashes = 0;
-
-  Handler _diary(String owner) {
-    final file = TripsFile(File('${directory.path}/$owner.json'));
-    final store = TripStore();
-    if (file.file.existsSync()) file.loadInto(store);
-    return TripsApi(store, onChanged: (s) => file.save(s.all())).handler;
-  }
 
   Future<Response> handle(Request request) async {
     final path = request.url.path;
@@ -100,9 +99,9 @@ class AuthApi {
     );
     if (rows.isEmpty) return _json(401);
     final owner = rows.single['owner'] as String;
-    final response = await _handlers.putIfAbsent(owner, () => _diary(owner))(
-      request,
-    );
+    final response = await TripsApi(
+      SqliteTripDiary(db, owner),
+    ).handler(request);
     return response.change(headers: {'cache-control': 'private, no-store'});
   }
 

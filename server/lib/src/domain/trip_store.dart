@@ -29,16 +29,23 @@ final class TripOverlap extends AddTripResult {
   const TripOverlap(super.trip);
 }
 
+abstract interface class TripDiary {
+  AddTripResult add(Trip trip);
+  List<Trip> tripsOn(String date);
+  List<String> days();
+}
+
 /// Хранилище поездок в памяти.
 ///
 /// Все операции синхронные, а shelf обрабатывает запросы в одном изоляте,
 /// поэтому «проверить и вставить» атомарно — гонки двух одинаковых POST нет.
-class TripStore {
+class TripStore implements TripDiary {
   final _byId = <String, Trip>{};
   final _byDate = <String, List<Trip>>{};
 
   int get length => _byId.length;
 
+  @override
   AddTripResult add(Trip trip) {
     final existing = _byId[trip.id];
     if (existing != null) {
@@ -58,9 +65,11 @@ class TripStore {
   }
 
   /// Поездки дня, отсортированные по началу.
+  @override
   List<Trip> tripsOn(String date) => List.unmodifiable(_byDate[date] ?? []);
 
   /// Дни, в которых есть поездки, по возрастанию.
+  @override
   List<String> days() => _byDate.keys.toList()..sort();
 
   List<Trip> all() => days().expand(tripsOn).toList();
