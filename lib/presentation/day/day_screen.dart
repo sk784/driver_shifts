@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../data/session.dart';
 import '../../injectable/injectable.dart';
 import '../add_trip/add_trip_sheet.dart';
 import 'day_cubit.dart';
@@ -28,7 +29,16 @@ class _DayView extends StatelessWidget {
   Widget build(BuildContext context) {
     final cubit = context.read<DayCubit>();
     return Scaffold(
-      appBar: AppBar(title: const Text('Дневник смен')),
+      appBar: AppBar(
+        title: const Text('Дневник смен'),
+        actions: [
+          IconButton(
+            tooltip: 'Выйти (${getIt<Session>().value})',
+            icon: const Icon(Icons.logout),
+            onPressed: getIt<Session>().logout,
+          ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _addTrip(context),
         icon: const Icon(Icons.add),

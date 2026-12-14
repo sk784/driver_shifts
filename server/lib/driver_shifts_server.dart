@@ -1,3 +1,4 @@
+export 'src/api/auth_api.dart';
 export 'src/api/cors.dart';
 export 'src/api/trips_api.dart';
 export 'src/data/trip_json.dart';

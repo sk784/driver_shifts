@@ -45,6 +45,7 @@ dependencies:
   uuid: ^4.6.0
   flutter_localizations:
     sdk: flutter
+  flutter_secure_storage: ^10.2.0
 
 dev_dependencies:
   flutter_test:

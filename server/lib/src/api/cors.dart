@@ -3,7 +3,7 @@ import 'package:shelf/shelf.dart';
 const _corsHeaders = {
   'access-control-allow-origin': '*',
   'access-control-allow-methods': 'GET, POST, OPTIONS',
-  'access-control-allow-headers': 'content-type',
+  'access-control-allow-headers': 'content-type, authorization',
 };
 
 /// CORS для веб-клиента: Flutter web ходит на сервер с другого порта.
