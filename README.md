@@ -67,6 +67,7 @@ flutter test                # клиент: маппинг времени, ош�
 
 Логин содержит 3–32 символа из набора `A-Za-z0-9_.-`, регистр не учитывается. Пароль от 8 до 128 символов.
 Access-токен действует 15 минут, refresh-токен — 30 дней с выдачи.
+NetworkModule создаёт два клиента Dio. Именованный клиент `auth` выполняет вход, регистрацию, обновление и отзыв токенов без AuthInterceptor. Клиент дневника использует AuthInterceptor для отправки Bearer-токена и повтора запросов. `AuthRepository` использует Retrofit-клиент `AuthApi` и хранилище `TokenStorage`. `AuthCubit` отслеживает смену пользователя и обновляет состояние экрана через `AuthState` (Freezed).
 Клиент сохраняет пару через flutter_secure_storage. При 401 Dio выполняет одно обновление для параллельных запросов и повторяет каждый один раз. Если сервер недоступен при выходе, удаляется только локальная сессия.
 
 
@@ -196,13 +197,14 @@ lib/                             Flutter-клиент
 │   └── repository/              TripsRepository (контракт)
 ├── data/
 │   ├── dto/                     json_serializable
-│   ├── remote/                  TripsApi (retrofit поверх Dio)
+│   ├── remote/                  AuthApi и TripsApi (Retrofit), AuthInterceptor
 │   ├── mapper/                  DTO ↔ модель, разбор времени со смещением
 │   └── repository/              TripsRepositoryImpl: 400/409 → доменные ошибки
 ├── presentation/
+│   ├── auth/                    AuthCubit, AuthState, вход и регистрация
 │   ├── day/                     DayCubit + экран дня и виджеты
 │   └── add_trip/                AddTripCubit + шторка добавления
-├── injectable/                  DI (get_it + injectable)
+├── injectable/                  NetworkModule, DI (get_it + injectable)
 └── utils/                       форматирование, цвета
 ```
 
@@ -225,7 +227,7 @@ lib/                             Flutter-клиент
 - `auth_test` проверяет авторизацию, ротацию токенов и изоляцию водителей.
 - `sqlite_trip_diary_test` проверяет миграцию, откат, повторный запуск, внешние ключи и работу двух соединений.
 
-**Клиент** (`test/`, 34 теста): маппинг времени со смещением, разбор
+**Клиент** (`test/`, 38 тестов): маппинг времени со смещением, разбор
 ошибок API, `DayCubit` (стартовый день, переключение, гонка ответов, retry),
 `AddTripCubit` (тот же id при повторе, новый id при изменении, валидация,
 ошибки сервера по полям).

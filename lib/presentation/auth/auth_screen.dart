@@ -1,11 +1,12 @@
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../data/session.dart';
+import 'auth_cubit.dart';
+import 'auth_state.dart';
 
 class AuthScreen extends StatefulWidget {
-  const AuthScreen(this.session, {super.key});
-  final Session session;
+  const AuthScreen(this.state, {super.key});
+  final AuthSignedOut state;
   @override
   State<AuthScreen> createState() => _AuthScreenState();
 }
@@ -13,8 +14,7 @@ class AuthScreen extends StatefulWidget {
 class _AuthScreenState extends State<AuthScreen> {
   final login = TextEditingController();
   final password = TextEditingController();
-  bool register = false, busy = false, hidden = true;
-  String? error;
+  bool register = false, hidden = true;
 
   @override
   void dispose() {
@@ -23,37 +23,16 @@ class _AuthScreenState extends State<AuthScreen> {
     super.dispose();
   }
 
-  Future<void> submit() async {
-    if (busy) return;
-    final name = login.text.trim();
-    if (!RegExp(r'^[a-zA-Z0-9_.-]{3,32}$').hasMatch(name) ||
-        password.text.length < 8 ||
-        password.text.length > 128) {
-      setState(() => error = 'Проверьте логин и длину пароля');
-      return;
-    }
-    setState(() {
-      busy = true;
-      error = null;
-    });
-    try {
-      await widget.session.signIn(name, password.text, register: register);
-    } on DioException catch (e) {
-      error = switch (e.response?.statusCode) {
-        401 => 'Неверный логин или пароль',
-        409 => 'Этот логин уже занят',
-        429 => 'Сервер занят. Попробуйте через минуту',
-        _ => 'Не удалось подключиться к серверу',
-      };
-    } catch (_) {
-      error = 'Не удалось сохранить сессию на устройстве';
-    } finally {
-      if (mounted) setState(() => busy = false);
-    }
-  }
+  void submit() => context.read<AuthCubit>().submit(
+    login.text,
+    password.text,
+    register: register,
+  );
 
   @override
   Widget build(BuildContext context) {
+    final busy = widget.state.busy;
+    final error = widget.state.error;
     final theme = Theme.of(context);
     return Scaffold(
       body: SafeArea(
@@ -118,7 +97,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   ),
                   if (error != null)
                     Text(
-                      error!,
+                      error,
                       style: TextStyle(color: theme.colorScheme.error),
                     ),
                   const SizedBox(height: 20),
@@ -137,7 +116,7 @@ class _AuthScreenState extends State<AuthScreen> {
                         ? null
                         : () => setState(() {
                             register = !register;
-                            error = null;
+                            context.read<AuthCubit>().resetError();
                             password.clear();
                           }),
                     child: Text(

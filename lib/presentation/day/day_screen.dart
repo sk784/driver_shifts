@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../data/session.dart';
+import '../auth/auth_cubit.dart';
 import '../../injectable/injectable.dart';
 import '../add_trip/add_trip_sheet.dart';
 import 'day_cubit.dart';
@@ -11,19 +11,21 @@ import 'widget/day_switcher.dart';
 import 'widget/error_view.dart';
 
 class DayScreen extends StatelessWidget {
-  const DayScreen({super.key});
+  const DayScreen({super.key, required this.login});
+  final String login;
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) => getIt<DayCubit>(),
-      child: const _DayView(),
+      child: _DayView(login),
     );
   }
 }
 
 class _DayView extends StatelessWidget {
-  const _DayView();
+  const _DayView(this.login);
+  final String login;
 
   @override
   Widget build(BuildContext context) {
@@ -33,9 +35,9 @@ class _DayView extends StatelessWidget {
         title: const Text('Дневник смен'),
         actions: [
           IconButton(
-            tooltip: 'Выйти (${getIt<Session>().value})',
+            tooltip: 'Выйти ($login)',
             icon: const Icon(Icons.logout),
-            onPressed: getIt<Session>().logout,
+            onPressed: context.read<AuthCubit>().logout,
           ),
         ],
       ),

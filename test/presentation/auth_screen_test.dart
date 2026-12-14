@@ -1,5 +1,5 @@
 import 'package:dio/dio.dart';
-import 'package:driver_shifts/data/session.dart';
+import 'package:driver_shifts/injectable/network_module.dart';
 import 'package:driver_shifts/injectable/injectable.dart';
 import 'package:driver_shifts/main.dart';
 import 'package:flutter/material.dart';
@@ -14,7 +14,7 @@ void main() {
     configureDependencies();
     addTearDown(() => getIt.reset());
     final api = getIt<Dio>();
-    final auth = Dio();
+    final auth = getIt<Dio>(instanceName: authClient);
     final paths = <String>[];
     auth.interceptors.add(
       InterceptorsWrapper(
@@ -33,7 +33,7 @@ void main() {
         },
       ),
     );
-    getIt.registerSingleton(Session(api, auth: auth));
+
     api.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) {
